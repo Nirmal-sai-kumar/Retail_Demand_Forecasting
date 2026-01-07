@@ -481,13 +481,3 @@ pip freeze > requirements.txt
 ## 📜 License
 
 This project is for educational purposes.
-
----
-
-## 🤝 Contributing
-
-Feel free to fork this project and submit pull requests for improvements.
-
----
-
-**Happy Forecasting! 📈**
