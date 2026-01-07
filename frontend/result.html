@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Forecast Results</title>
+    <style>
+        body { margin: 0; font-family: Arial, sans-serif; background: #f4f6f8; }
+        .navbar { background: #2c3e50; padding: 15px 25px; color: white; display: flex; justify-content: space-between; align-items: center; }
+        .navbar a { color: white; text-decoration: none; font-weight: bold; margin-left: 15px; }
+        .container { width: 90%; margin: 30px auto; }
+        .card { background: white; padding: 25px; margin-bottom: 30px; border-radius: 8px; box-shadow: 0px 6px 15px rgba(0,0,0,0.1); }
+        h2 { margin-bottom: 20px; color: #2c3e50; }
+        img { width: 100%; max-width: 950px; border: 1px solid #ccc; padding: 10px; background: white; display: block; margin: auto; }
+        .actions { margin-top: 12px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .btn { display: inline-block; padding: 10px 14px; border-radius: 6px; background: #2c3e50; color: white; text-decoration: none; font-weight: bold; font-size: 14px; }
+        .btn:hover { opacity: 0.9; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; border: 1px solid #ccc; text-align: center; }
+        th { background: #ecf0f1; font-weight: bold; }
+        .no-data { text-align: center; color: #888; font-style: italic; }
+    </style>
+</head>
+<body>
+<div class="navbar">
+    <div><strong>Retail Demand Forecasting</strong> — Results</div>
+    <div>
+        <a href="/index.html">Upload New Dataset</a>
+        <a href="/logout.html" id="logoutLink">Logout</a>
+    </div>
+</div>
+<div class="container">
+    <div class="card">
+        <h2>Actual vs Predicted Sales</h2>
+        <img id="pastImage" alt="Actual vs Predicted Sales">
+        <div class="actions">
+            <a class="btn" id="downloadPast" href="#" download>Download Graph (PNG)</a>
+        </div>
+    </div>
+    <div class="card">
+        <h2>Future Sales Forecast (<span id="monthsLabel"></span>)</h2>
+        <img id="futureImage" alt="Future Sales Forecast">
+        <div class="actions">
+            <a class="btn" id="downloadFuture" href="#" download>Download Graph (PNG)</a>
+        </div>
+    </div>
+    <div class="card">
+        <h2>Monthly Forecast Summary</h2>
+        <table id="futureTable"></table>
+        <div class="actions">
+            <a class="btn" id="downloadFutureCsv" href="#">Download Forecast (CSV)</a>
+        </div>
+    </div>
+    <div class="card">
+        <h2>Product-wise Sales Category</h2>
+        <div id="productTable"></div>
+        <div class="actions">
+            <a class="btn" id="downloadProductCsv" href="#">Download Product Table (CSV)</a>
+        </div>
+    </div>
+</div>
+<script>
+function downloadText(filename, text, mime) {
+    const blob = new Blob([text], { type: mime || 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+}
+
+function toCsv(rows) {
+    if (!rows || !rows.length) return '';
+    const headers = Object.keys(rows[0]);
+    const esc = (v) => {
+        if (v === null || v === undefined) return '';
+        const s = String(v);
+        return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    const lines = [headers.join(',')];
+    for (const row of rows) {
+        lines.push(headers.map(h => esc(row[h])).join(','));
+    }
+    return lines.join('\n');
+}
+
+function render() {
+    const dataRaw = sessionStorage.getItem('lastResult');
+    if (!dataRaw) { window.location.href = '/index.html'; return; }
+    const data = JSON.parse(dataRaw);
+
+    document.getElementById('pastImage').src = `/graphs/${data.past_image}`;
+    document.getElementById('futureImage').src = `/graphs/${data.future_image}`;
+    document.getElementById('monthsLabel').textContent = `${data.months} Month${data.months > 1 ? 's' : ''}`;
+
+    const pastHref = `/graphs/${data.past_image}`;
+    const futureHref = `/graphs/${data.future_image}`;
+    const pastDl = document.getElementById('downloadPast');
+    const futureDl = document.getElementById('downloadFuture');
+    pastDl.href = pastHref;
+    pastDl.download = data.past_image;
+    futureDl.href = futureHref;
+    futureDl.download = data.future_image;
+
+    const futureTable = document.getElementById('futureTable');
+    futureTable.innerHTML = '<tr><th>Month</th><th>Predicted Sales</th></tr>' +
+        data.future_table.map(r => `<tr><td>${r.Month}</td><td>${r.Predicted_Sales.toFixed(2)}</td></tr>`).join('');
+
+    document.getElementById('downloadFutureCsv').onclick = (e) => {
+        e.preventDefault();
+        const csv = toCsv(data.future_table);
+        downloadText('forecast.csv', csv, 'text/csv;charset=utf-8');
+    };
+
+    const productDiv = document.getElementById('productTable');
+    if (data.product_table && data.product_table.length) {
+        const rows = data.product_table.map(r => `<tr><td>${r.product_category}</td><td>${r.units_sold.toFixed(2)}</td><td>${r.Sales_Level}</td></tr>`).join('');
+        productDiv.innerHTML = `<table><tr><th>Product Category</th><th>Average Units Sold</th><th>Sales Level</th></tr>${rows}</table>`;
+    } else {
+        productDiv.innerHTML = '<p class="no-data">No product category information available in the uploaded dataset.</p>';
+    }
+
+    document.getElementById('downloadProductCsv').onclick = (e) => {
+        e.preventDefault();
+        const csv = toCsv(data.product_table || []);
+        if (!csv) {
+            alert('No product category information available to export.');
+            return;
+        }
+        downloadText('product_sales_category.csv', csv, 'text/csv;charset=utf-8');
+    };
+}
+render();
+</script>
+</body>
+</html>

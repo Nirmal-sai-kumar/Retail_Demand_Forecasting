@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Retail Demand Forecasting</title>
+    <style>
+        body { margin: 0; font-family: Arial, sans-serif; background: linear-gradient(to right, #1f4037, #99f2c8); height: 100vh; display: flex; justify-content: center; align-items: center; }
+        .container { background: white; width: 600px; padding: 40px; border-radius: 12px; box-shadow: 0px 8px 25px rgba(0,0,0,0.25); text-align: center; }
+        h1 { color: #1f4037; margin-bottom: 10px; }
+        p { color: #555; font-size: 15px; margin-bottom: 30px; }
+        input, select { width: 100%; padding: 12px; margin: 12px 0; border-radius: 5px; border: 1px solid #ccc; font-size: 14px; }
+        button { width: 100%; padding: 14px; margin-top: 20px; background: #1f4037; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; }
+        button:hover { background: #163128; }
+        .logout { margin-top: 18px; }
+        .logout a { color: #1f4037; font-weight: bold; text-decoration: none; }
+        .logout a:hover { text-decoration: underline; }
+        .message { margin-top: 12px; color: red; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Retail Demand Forecasting</h1>
+    <p>Upload your sales dataset to predict future demand using Machine Learning models.</p>
+    <form id="uploadForm">
+        <input type="file" name="file" accept=".xlsx,.csv" required>
+        <select name="months" required>
+            <option value="" disabled selected>Select forecast months</option>
+            <script>
+                for (let i = 1; i <= 12; i++) {
+                    const opt = document.createElement('option');
+                    opt.value = i; opt.textContent = i + (i > 1 ? ' Months' : ' Month');
+                    document.currentScript.parentElement.appendChild(opt);
+                }
+            </script>
+        </select>
+        <button type="submit">Generate Forecast</button>
+    </form>
+    <div class="logout">
+        <a href="/result.html">View last results</a> |
+        <a href="/logout.html">Logout</a>
+    </div>
+    <div class="message" id="message"></div>
+</div>
+<script>
+const form = document.getElementById('uploadForm');
+const messageEl = document.getElementById('message');
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    messageEl.textContent = '';
+    const data = new FormData(form);
+    try {
+        const res = await fetch('/api/upload', { method: 'POST', body: data });
+        if (res.status === 401) {
+            window.location.href = '/login.html';
+            return;
+        }
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'Upload failed');
+        sessionStorage.setItem('lastResult', JSON.stringify(json));
+        window.location.href = '/result.html';
+    } catch (err) {
+        messageEl.textContent = err.message;
+    }
+});
+</script>
+</body>
+</html>

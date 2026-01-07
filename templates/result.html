@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Forecast Results</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+        }
+
+        .navbar {
+            background: #2c3e50;
+            padding: 15px 25px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            margin-left: 15px;
+        }
+
+        .container {
+            width: 90%;
+            margin: 30px auto;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+            box-shadow: 0px 6px 15px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        img {
+            width: 100%;
+            max-width: 950px;
+            border: 1px solid #ccc;
+            padding: 10px;
+            background: white;
+            display: block;
+            margin: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px;
+            border: 1px solid #ccc;
+            text-align: center;
+        }
+
+        th {
+            background: #ecf0f1;
+            font-weight: bold;
+        }
+
+        .no-data {
+            text-align: center;
+            color: #888;
+            font-style: italic;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+    <div><strong>Retail Demand Forecasting</strong> — Results</div>
+    <div>
+        <a href="/home">Upload New Dataset</a>
+        <a href="/logout">Logout</a>
+    </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="container">
+
+    <!-- GRAPH 1 -->
+    <div class="card">
+        <h2>Actual vs Predicted Sales</h2>
+        <img src="{{ url_for('static', filename=past_image) }}" alt="Actual vs Predicted Sales">
+    </div>
+
+    <!-- GRAPH 2 -->
+    <div class="card">
+        <h2>Future Sales Forecast ({{ months }} Month{{ 's' if months > 1 else '' }})</h2>
+        <img src="{{ url_for('static', filename=future_image) }}" alt="Future Sales Forecast">
+    </div>
+
+    <!-- MONTHLY TABLE -->
+    <div class="card">
+        <h2>Monthly Forecast Summary</h2>
+        <table>
+            <tr>
+                <th>Month</th>
+                <th>Predicted Sales</th>
+            </tr>
+            {% for row in future_table %}
+            <tr>
+                <td>{{ row.Month }}</td>
+                <td>{{ "%.2f"|format(row.Predicted_Sales) }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <!-- PRODUCT CATEGORY TABLE -->
+    <div class="card">
+        <h2>Product-wise Sales Category</h2>
+
+        {% if product_table and product_table|length > 0 %}
+        <table>
+            <tr>
+                <th>Product Category</th>
+                <th>Average Units Sold</th>
+                <th>Sales Level</th>
+            </tr>
+            {% for row in product_table %}
+            <tr>
+                <td>{{ row.product_category }}</td>
+                <td>{{ "%.2f"|format(row.units_sold) }}</td>
+                <td>{{ row.Sales_Level }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}
+        <p class="no-data">
+            No product category information available in the uploaded dataset.
+        </p>
+        {% endif %}
+    </div>
+
+</div>
+
+</body>
+</html>
